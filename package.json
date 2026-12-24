@@ -1,0 +1,28 @@
+{
+  "name": "hedit",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Edit AI-generated HTML documents in place; saves minimal patches back to the source file",
+  "type": "module",
+  "bin": {
+    "hedit": "bin/hedit.js"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meroving/hedit.git"
+  },
+  "dependencies": {
+    "parse5": "^8.1.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

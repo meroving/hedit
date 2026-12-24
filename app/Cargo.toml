@@ -1,0 +1,55 @@
+[package]
+name = "hedit"
+description = "Edit AI-generated HTML documents in place; saves minimal patches back to the source file"
+version = "0.3.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/meroving/hedit"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+anyhow = "1"
+encoding_rs = "0.8"
+notify = "9"
+serde_json = "1"
+url = "2"
+
+# The Mac app: a GPUI window around a WKWebView, the engine in the system's JavaScriptCore.
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = "=0.3.0"
+# Shaders are compiled at launch, so building needs no Metal toolchain from Xcode.
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
+smol = "2"
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
+objc2-core-foundation = { version = "0.3", optional = true }
+objc2-core-graphics = { version = "0.3", optional = true }
+objc2-web-kit = "0.3"
+
+# Windows and Linux: a tao window around wry's web view (WebView2, WebKitGTK).
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tao = "0.38"
+wry = "0.58"
+open = "5"
+
+# The engine runs in QuickJS. Windows has no JavaScriptCore, and a JavaScriptCore context made in
+# the app's own process keeps WebKitGTK from loading any page.
+rquickjs = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.18", default-features = false }
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# gtk asks for files and shows alerts.
+gtk = "0.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[features]
+# Drives the real Mac app from a script, for scripts/e2e.js (src/mac/drive.rs).
+drive = ["dep:objc2-core-foundation", "dep:objc2-core-graphics"]

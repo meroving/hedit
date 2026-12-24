@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  hedit's Windows installer, built by scripts/msi.sh with WiX 5.
+
+  For the person only, as VS Code's user installer: into %LOCALAPPDATA%\Programs\hedit with no
+  administrator prompt. A Start menu entry, and hedit in Open with for .html and .htm files; it
+  doesn't make itself their default app (Windows asks the person for that). A newer version, or
+  another build of the same one, replaces the installed one.
+
+  hedit shows pages in Microsoft Edge WebView2, which Windows 11 and up-to-date Windows 10 have.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="hedit" Manufacturer="hedit" Version="$(var.Version)" Scope="perUser"
+           UpgradeCode="6E745D91-E0D3-4652-8F5C-BA6193E0767C" Compressed="yes">
+    <!-- A build of the same version replaces the installed one; the old version goes inside the
+         install transaction, so an update that fails leaves the app as it was. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of hedit is already installed."
+                  AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="hedit.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="hedit.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/meroving/hedit" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="hedit">
+          <Directory Id="LicensesFolder" Name="licenses" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!-- Per-user components keep their key in the registry, under the person's own hive; one
+         that also installs a file needs a fixed GUID. -->
+    <ComponentGroup Id="App" Directory="INSTALLFOLDER">
+      <Component Id="Exe" Guid="F498D5AA-9339-4220-B5A6-04ECFC70E45B">
+        <File Id="HeditExe" Name="hedit.exe" Source="$(var.Exe)" />
+        <RegistryValue Root="HKCU" Key="Software\hedit\Installer" Name="App" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      </Component>
+
+      <Component Id="StartMenu" Directory="ProgramMenuFolder">
+        <Shortcut Id="StartMenuShortcut" Name="hedit" Target="[#HeditExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\hedit\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <!-- Open with: a ProgID the .html and .htm types list, and the app's supported types. -->
+      <Component Id="Html">
+        <RegistryValue Root="HKCU" Key="Software\Classes\hedit.HTML" Type="string" Value="HTML document" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\hedit.HTML\DefaultIcon" Type="string" Value="&quot;[#HeditExe]&quot;,0" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\hedit.HTML\shell\open\command" Type="string" Value="&quot;[#HeditExe]&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.html\OpenWithProgids" Name="hedit.HTML" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.htm\OpenWithProgids" Name="hedit.HTML" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\hedit.exe" Name="FriendlyAppName" Type="string" Value="hedit" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\hedit.exe\shell\open\command" Type="string" Value="&quot;[#HeditExe]&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\hedit.exe\SupportedTypes" Name=".html" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\hedit.exe\SupportedTypes" Name=".htm" Type="string" Value="" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- LICENSE and every bundled library's license (scripts/msi.sh gathers them). -->
+    <ComponentGroup Id="Licenses" Directory="LicensesFolder">
+      <Files Include="$(var.Licenses)\*" />
+    </ComponentGroup>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="App" />
+      <ComponentGroupRef Id="Licenses" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,256 @@
+# Every push to main and every pull request: the engine's tests, and on macOS, Windows and Linux
+# rustfmt, clippy and the app's tests; the real app driven end to end on macOS and Linux, and
+# started on Windows. On main (and by hand) the Windows and Linux packages are built, installed
+# and started too.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Also build and try the .msi and the .deb'
+        type: boolean
+        default: false
+
+# Read-only: no job writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  engine:
+    # src/ in Node: the engine, the session and the bundled copy the apps run (app/assets/engine.js).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deny:
+    # Licenses, advisories and crate sources, for every system's crates (deny.toml).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: rustfmt
+        run: cargo fmt -p hedit -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked -p hedit --all-targets --features drive -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked -p hedit
+
+      - name: The real app, driven by mouse and keyboard
+        run: node scripts/e2e.js --shots target/e2e
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-macos
+          path: target/e2e/
+          if-no-files-found: ignore
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebKitGTK and the end-to-end tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libsoup-3.0-dev libxdo-dev xvfb xdotool x11-utils imagemagick dbus-x11 at-spi2-core
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: rustfmt
+        run: cargo fmt -p hedit -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked -p hedit --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked -p hedit
+
+      - name: The real app, driven by xdotool
+        env:
+          SHOTS: target/e2e
+        run: dbus-run-session -- scripts/e2e_linux.sh
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-linux
+          path: target/e2e/
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout as the repository has it (LF; tests compare text files)
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy --locked -p hedit --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked -p hedit
+
+      - name: It opens a page and stays open
+        shell: pwsh
+        run: |
+          cargo build --locked -p hedit
+          Set-Content -Path "$env:RUNNER_TEMP\page.html" -Value '<!doctype html><p>Hello</p>'
+          $app = Start-Process target\debug\hedit.exe -ArgumentList "`"$env:RUNNER_TEMP\page.html`"" -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "hedit exited ($($app.ExitCode)) instead of staying open" }
+          $title = (Get-Process -Id $app.Id).MainWindowTitle
+          if ($title -ne 'page.html — hedit') { throw "the window is called '$title'" }
+          Stop-Process -Id $app.Id -Force
+
+  msi:
+    # The Windows installer: built, installed for this user, started, uninstalled. On main, and by hand.
+    if: ${{ github.event_name == 'push' || inputs.packages }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout as the repository has it (LF)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
+      - name: WiX
+        shell: bash
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          echo "$USERPROFILE/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: The .msi and the .zip
+        shell: bash
+        run: scripts/msi.sh
+
+      - name: It installs, opens a page, stays open and uninstalls
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem target/bundle/hedit-*-x64.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v `"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 60; throw "install failed ($($p.ExitCode))" }
+          $exe = "$env:LOCALAPPDATA\Programs\hedit\hedit.exe"
+          if (-not (Test-Path $exe)) { throw "nothing at $exe" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\hedit\licenses\THIRD-PARTY-LICENSES.txt")) { throw "no licenses" }
+          $openWith = Get-ItemProperty "HKCU:\Software\Classes\.html\OpenWithProgids"
+          if ($null -eq $openWith.'hedit.HTML') { throw ".html doesn't list hedit in Open with" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\hedit.lnk")) { throw "no Start menu entry" }
+          Set-Content -Path "$env:RUNNER_TEMP\page.html" -Value '<!doctype html><p>Hello</p>'
+          $app = Start-Process $exe -ArgumentList "`"$env:RUNNER_TEMP\page.html`"" -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "the app exited ($($app.ExitCode)) instead of staying open" }
+          Stop-Process -Id $app.Id -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed ($($p.ExitCode))" }
+          if (Test-Path $exe) { throw "$exe is still there after uninstalling" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            target/bundle/*.msi
+            target/bundle/*.zip
+
+  deb:
+    # The Linux packages for x86_64 and aarch64, each built on the oldest Ubuntu it should run on,
+    # then the .deb installed with its dependencies and the app driven end to end. On main, and by hand.
+    if: ${{ github.event_name == 'push' || inputs.packages }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebKitGTK's build packages, dpkg-dev and the end-to-end tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libsoup-3.0-dev libxdo-dev dpkg-dev xvfb xdotool x11-utils dbus-x11 at-spi2-core
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
+      - name: The .deb and the .tar.gz
+        run: scripts/linux.sh
+
+      - name: It installs, and the installed app edits a page
+        run: |
+          sudo apt-get install -y ./target/bundle/hedit_*.deb
+          test -f /usr/share/applications/app.hedit.hedit.desktop
+          dbus-run-session -- scripts/e2e_linux.sh /usr/bin/hedit
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.runner }}
+          path: |
+            target/bundle/*.deb
+            target/bundle/*.tar.gz

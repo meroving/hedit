@@ -1,0 +1,189 @@
+// Project tasks for Zed (`task: spawn`, cmd-shift-r to rerun the last one).
+// Commands mirror the Development section of README.md.
+[
+  // ── Run ───────────────────────────────────────────────────────────────
+  {
+    "label": "run: app",
+    "command": "cargo run -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["run"]
+  },
+  {
+    "label": "run: app with current file",
+    "command": "cargo run -p hedit -- \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["run"]
+  },
+  {
+    // As people run it: a release build with JavaScript compiled, so large pages open fast.
+    "label": "run: release bundle with current file",
+    "command": "scripts/bundle.sh && open -a \"$PWD/target/bundle/hedit.app\" \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["run"]
+  },
+  {
+    "label": "run: in the browser with current file (Node)",
+    "command": "node bin/hedit.js \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["run"]
+  },
+
+  // ── Build ─────────────────────────────────────────────────────────────
+  {
+    // After any change in src/doc.js, session.js or engine.js; client.js is read as it is.
+    "label": "build: engine (src → app/assets/engine.js)",
+    "command": "npm run build",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+  {
+    "label": "build: app",
+    "command": "npm run build && cargo build -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+  {
+    "label": "build: app (release)",
+    "command": "npm run build && cargo build --release -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+  {
+    "label": "check: app",
+    "command": "cargo check -p hedit --all-targets --features drive",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+  {
+    "label": "setup: npm install",
+    "command": "npm install",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+  {
+    "label": "clean",
+    "command": "cargo clean",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["build"]
+  },
+
+  // ── Test ──────────────────────────────────────────────────────────────
+  {
+    "label": "test: all (engine + app)",
+    "command": "npm test && cargo test -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test"]
+  },
+  {
+    "label": "test: engine",
+    "command": "npm test",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test"]
+  },
+  {
+    "label": "test: app",
+    "command": "cargo test -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test"]
+  },
+  {
+    "label": "test: current HTML file round-trips unchanged",
+    "command": "node --test test/doc.test.js",
+    "env": { "HEDIT_SAMPLE": "$ZED_FILE" },
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test"]
+  },
+  {
+    "label": "test: end to end (real app, takes the front ~15 s)",
+    "command": "node scripts/e2e.js",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test", "e2e"]
+  },
+  {
+    "label": "test: end to end with screenshots (→ target/e2e)",
+    "command": "node scripts/e2e.js --shots target/e2e && open target/e2e",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["test", "e2e"]
+  },
+
+  // ── Lint / format ─────────────────────────────────────────────────────
+  {
+    "label": "lint: clippy (deny warnings)",
+    "command": "cargo clippy -p hedit --all-targets --features drive -- -D warnings",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["lint"]
+  },
+  {
+    "label": "lint: clippy --fix",
+    "command": "cargo clippy -p hedit --all-targets --features drive --fix --allow-dirty --allow-staged",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["lint"]
+  },
+  {
+    // Only the app: --all would also rewrite vendor/gpui.
+    "label": "fmt: check",
+    "command": "cargo fmt -p hedit -- --check",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["lint"]
+  },
+  {
+    "label": "fmt: apply",
+    "command": "cargo fmt -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "hide": "on_success",
+    "tags": ["lint"]
+  },
+  {
+    "label": "ci: fmt + clippy + test",
+    "command": "cargo fmt -p hedit -- --check && cargo clippy -p hedit --all-targets --features drive -- -D warnings && npm test && cargo test -p hedit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["lint", "test"]
+  },
+
+  // ── Release / assets ──────────────────────────────────────────────────
+  {
+    "label": "release: install on this Mac (/Applications)",
+    "command": "scripts/bundle.sh --install",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    "label": "release: signed universal .app + .dmg (Developer ID)",
+    "command": "scripts/bundle.sh --signed",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    // Sends the app to Apple. Needs the login below, once.
+    "label": "release: signed + notarized .app + .dmg (for other Macs)",
+    "command": "scripts/bundle.sh --notarize",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    // Asks for an App Store Connect API key, or an Apple ID with an app-specific password, and keeps it in the keychain.
+    "label": "release: store notarization login (once)",
+    "command": "xcrun notarytool store-credentials hedit-notary",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    "label": "release: check signature and notarization",
+    "command": "scripts/check_signed.sh",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    "label": "release: draw the app icons (Mac, Windows, Linux)",
+    "command": "swift packaging/icon.swift",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["release"]
+  },
+  {
+    "label": "release: open bundle folder",
+    "command": "open target/bundle",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "hide": "on_success",
+    "tags": ["release"]
+  }
+]

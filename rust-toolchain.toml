@@ -1,0 +1,4 @@
+# The first Rust that gpui 0.3.0 builds with, given the patch in vendor/gpui/PATCHES.md.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

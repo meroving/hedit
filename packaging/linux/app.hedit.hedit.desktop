@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=hedit
+GenericName=HTML Editor
+Comment=Fix the text of AI-generated HTML documents in place
+Exec=hedit %F
+Icon=app.hedit.hedit
+Terminal=false
+Categories=Development;TextEditor;
+MimeType=text/html;application/xhtml+xml;
+Keywords=html;spec;prd;mockup;typo;
+StartupWMClass=app.hedit.hedit

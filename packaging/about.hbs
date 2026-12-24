@@ -1,0 +1,12 @@
+hedit uses the following open-source software. Thank you to its authors.
+{{#each licenses}}
+
+================================================================================
+{{name}}
+
+Used by:
+{{#each used_by}}  {{crate.name}} {{crate.version}}
+{{/each}}
+--------------------------------------------------------------------------------
+{{{text}}}
+{{/each}}

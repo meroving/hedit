@@ -1,0 +1,31 @@
+# cargo deny check (CI): every crate the app links, on every system, must be under a license that
+# allows MIT source and binaries anyone may redistribute. No GPL/AGPL/LGPL-only crates.
+[graph]
+targets = [
+  "aarch64-apple-darwin", "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu",
+]
+all-features = false
+
+[licenses]
+confidence-threshold = 0.9
+allow = [
+  "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "BSD-2-Clause", "BSD-3-Clause",
+  "ISC", "Zlib", "0BSD", "Unlicense", "CC0-1.0", "BSL-1.0", "Unicode-3.0",
+  # File-level copyleft: changes to these crates' own files would have to stay MPL. Fine for us.
+  "MPL-2.0",
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[advisories]
+# Advisories are reported but don't fail CI on their own: unmaintained-crate notices in GPUI's
+# and GTK's trees are not ours to fix.
+unmaintained = "none"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

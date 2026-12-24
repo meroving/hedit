@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: what software centres show. scripts/linux.sh fills in the release. -->
+<component type="desktop-application">
+  <id>app.hedit.hedit</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>hedit</name>
+  <summary>Fix AI-generated HTML documents in place</summary>
+  <developer id="app.hedit">
+    <name>Dmitry Eibozhenko</name>
+  </developer>
+  <description>
+    <p>
+      Make small fixes to AI-generated HTML documents (specs, PRDs, mockups) right on the page,
+      without asking the agent for every typo. Click any text and type; Enter saves.
+    </p>
+    <p>
+      Each change is written back to the source file as a minimal patch: only the characters you
+      changed are replaced, so a one-word fix is a one-line diff and the agent keeps working on
+      the same file.
+    </p>
+    <ul>
+      <li>Edit text in place, move, duplicate and delete blocks</li>
+      <li>Leave notes for the AI agent as TODO comments</li>
+      <li>Undo and redo, and reloads when the agent changes the file</li>
+      <li>The page's own scripts stay off until you turn them on</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">app.hedit.hedit.desktop</launchable>
+  <url type="homepage">https://github.com/meroving/hedit</url>
+  <url type="bugtracker">https://github.com/meroving/hedit/issues</url>
+  <provides>
+    <binary>hedit</binary>
+    <mediatype>text/html</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="__VERSION__" date="__DATE__"/>
+  </releases>
+</component>

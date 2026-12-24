@@ -1,0 +1,8 @@
+node_modules/
+/target/
+
+# Agent worktrees
+.claude/worktrees/
+
+# The maintainers' private checkout: its own git repo
+/internal/

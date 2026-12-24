@@ -1,0 +1,51 @@
+name: Bug
+description: Something doesn't work, or a file didn't come back the way you left it
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Open a file with a table
+        2. Edit a cell and press Enter
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: hedit version
+      description: From the release you downloaded, or the commit if you built it.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and version
+      placeholder: "macOS 15.3, Apple silicon / Windows 11 24H2 / Ubuntu 24.04, GNOME, Wayland"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where you got it
+      options:
+        - .dmg (Mac)
+        - Homebrew
+        - .msi or .zip (Windows)
+        - .deb (Linux)
+        - .tar.gz (Linux)
+        - Built from source
+  - type: textarea
+    id: file
+    attributes:
+      label: The file, if it's about a file
+      description: Attach a copy before and after, or paste the part that changed. Remove anything private first.
