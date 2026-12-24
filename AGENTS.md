@@ -21,7 +21,7 @@ cargo test                                    # files, encodings, saving, servin
 cargo clippy --all-targets -- -D warnings     # on a Mac add --features drive
 cargo fmt -p hedit -- --check                 # only the app: --all would rewrite vendor/gpui
 cargo deny check                              # licenses, advisories, crate sources (deny.toml)
-node scripts/e2e.js [--shots dir]             # Mac: the real app, driven by mouse and keyboard; takes the front ~15 s
+node scripts/e2e.js [--shots dir] [--only w]  # Mac: the real app, driven by mouse and keyboard; takes the front ~15 s
 scripts/e2e_linux.sh [binary]                 # Linux: the same in Xvfb with xdotool
 scripts/bundle.sh [--install|--signed|--notarize]   # Mac: hedit.app, and a .dmg for others
 scripts/msi.sh                                # Windows (Git Bash, WiX 5): .msi and .zip

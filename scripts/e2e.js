@@ -307,6 +307,9 @@ const steps = {
     assert.equal(await js('String(window.bridge)', true), 'false');
     assert.equal(await until('the fetch', async () => { const s = await js('window.stolen', true); return s !== 'pending' && s; }), 'refused');
     const before = read(doc);
+    // Turned on right after the last step's reload, the page sometimes comes back scrolled to the
+    // bottom on CI's Macs (with the old and the new editing script alike); this step is about scripts.
+    await js('scrollTo(0, 0)');
     await click('#total');
     await editing();
     await type('x');
@@ -389,10 +392,14 @@ const steps = {
   },
 };
 
+// --only <words>: the first step (which opens the page) and the steps whose names hold the words.
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const first = Object.keys(steps)[0];
 let failed = 0;
 launch(doc);
 try {
   for (const [name, run] of Object.entries(steps)) {
+    if (only && !name.includes(only) && name !== first) continue;
     const t = Date.now();
     try { await run(); console.log(`ok    ${name} (${Date.now() - t} ms)`); } catch (e) {
       failed++;

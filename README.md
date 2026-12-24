@@ -110,7 +110,7 @@ npm run build                              # src/ → app/assets/engine.js, afte
 HEDIT_SAMPLE=path/to/doc.html npm test     # + check every element of a real doc round-trips unchanged
 cargo run -- page.html                     # the app
 cargo test && cargo clippy --all-targets   # its tests
-node scripts/e2e.js [--shots folder]       # Mac: the real app, driven by mouse and keyboard; takes the front for ~15 s
+node scripts/e2e.js [--shots dir] [--only words]  # Mac: the real app, driven by mouse and keyboard; takes the front for ~15 s
 scripts/e2e_linux.sh                       # Linux: the same, in a virtual X display (Xvfb, xdotool)
 ```
 
